@@ -114,6 +114,37 @@ node "$STATS" --all --projects-root "$ROOT" --project "$WORK/unrelated" --json >
 check_eq "--all found both projects (unrelated has no ledger)" "$(jget "$WORK/all.json" ledgers.length)" 2
 check "--all: hyphenated project decoded" "$(jget "$WORK/all.json" ledgers)" 'web/my-repo'
 
+echo "== malformed tail does not silently inflate precision"
+P3="$WORK/malformed"
+mkdir -p "$P3/.claude"
+cat > "$P3/.claude/scope-ledger.local.md" <<'EOF'
+---
+goal: measure review
+mode: converge
+opened: 2026-12-30
+opened_on: main
+review_rounds: 3
+---
+## In scope
+## Deferred
+## Log
+- 2026-12-30 01:00 review-branch r1: 10 findings → 2 fixed / 8 wrongs
+- 2026-12-30 01:01 review-branch r2: 10 findings → 2 fixed / eight wrong
+- 2026-12-30 01:02 review-branch r3: 10 findings → 2 fixed / 8 wrong
+EOF
+node "$STATS" --project "$P3" --json > "$WORK/malformed.json"
+check_eq "both partially unreadable Log lines reported" "$(jget "$WORK/malformed.json" ledgers.0.unparsedLog)" '[11,12]'
+check_eq "only the valid round counted" "$(jget "$WORK/malformed.json" tools.review-branch.rounds)" 1
+check_eq "valid round precision not inflated" "$(jget "$WORK/malformed.json" tools.review-branch.precision)" 20
+
+echo "== only malformed rounds still report text diagnostics"
+P4="$WORK/only-malformed"
+mkdir -p "$P4/.claude"
+sed '$d' "$P3/.claude/scope-ledger.local.md" > "$P4/.claude/scope-ledger.local.md"
+OUT=$(node "$STATS" --project "$P4")
+check "no usable rounds" "$OUT" 'no review rounds recorded yet'
+check "unparsed note without a valid round" "$OUT" 'lines 11, 12'
+
 echo "== no ledgers"
 OUT=$(node "$STATS" --project "$WORK/unrelated")
 check "empty: says so" "$OUT" 'no review rounds recorded yet'
