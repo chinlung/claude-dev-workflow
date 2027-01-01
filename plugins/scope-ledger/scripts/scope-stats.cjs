@@ -96,11 +96,12 @@ function parseTail(tail) {
   let recognised = false;
   for (const part of tail.split(/\s*\/\s*/)) {
     let m = /^(\d+)\s+([A-Za-z-]+)$/.exec(part.trim()) || /^([A-Za-z-]+)\s+(\d+)$/.exec(part.trim());
-    if (!m) continue;
+    // A partially parsed round can bias precision; let readLedger report the whole line.
+    if (!m) return null;
     const n = Number(/^\d+$/.test(m[1]) ? m[1] : m[2]);
     const wordRaw = (/^\d+$/.test(m[1]) ? m[2] : m[1]).toLowerCase();
     const word = ALIASES[wordRaw] || wordRaw;
-    if (!BUCKETS.includes(word)) continue;
+    if (!BUCKETS.includes(word)) return null;
     counts[word] += n;
     recognised = true;
   }
@@ -234,7 +235,16 @@ function main() {
   }
   const names = Object.keys(perTool).sort();
   process.stdout.write(`projects scanned: ${projects.size}, ledgers: ${ledgers.length}, follow-ups files: ${followups.length}\n`);
-  if (names.length === 0) { process.stdout.write('no review rounds recorded yet\n'); return; }
+  const reportUnparsed = () => {
+    for (const l of ledgers.filter((l) => l.unparsedLog.length)) {
+      process.stdout.write(`note: ${l.file} has Log lines with → that did not parse (lines ${l.unparsedLog.join(', ')})\n`);
+    }
+  };
+  if (names.length === 0) {
+    process.stdout.write('no review rounds recorded yet\n');
+    reportUnparsed();
+    return;
+  }
   const head = ['tool', 'rounds', 'findings', 'fixed', 'deferred', 'wrong', 'intentional', 'moot', 'precision%', 'open', 'deferred-open', 'followups-open'];
   const rows = names.map((n) => { const t = perTool[n]; return [n, t.rounds, t.findings, t.fixed, t.deferred, t.wrong, t.intentional, t.moot, t.precision === null ? '-' : t.precision, t.open, t.deferredOpen, t.followupsOpen].map(String); });
   const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
@@ -242,8 +252,7 @@ function main() {
   process.stdout.write(line(head));
   process.stdout.write(line(widths.map((w) => '-'.repeat(w))));
   for (const r of rows) process.stdout.write(line(r));
-  const unparsed = ledgers.filter((l) => l.unparsedLog.length);
-  for (const l of unparsed) process.stdout.write(`note: ${l.file} has Log lines with → that did not parse (lines ${l.unparsedLog.join(', ')})\n`);
+  reportUnparsed();
   process.stdout.write('precision = (fixed + deferred) / judged; wrong = the reviewer was mistaken, intentional = the behaviour was by design, moot = true but did not matter\n');
 }
 

@@ -2,6 +2,12 @@
 
 All notable changes to the `scope-ledger` plugin will be documented in this file.
 
+## [1.1.2] - 2026-12-30
+
+### Fixed
+
+- `scope stats` now reports and excludes a review Log round containing an unrecognised outcome fragment instead of silently counting only the readable buckets, which could inflate the precision figure. Valid compact outcomes and the legacy adopted/noise aliases remain supported. The text report shows line diagnostics even if no round is usable. The regression exercises malformed counts, unknown bucket names, and an entirely unreadable set of rounds through the CLI.
+
 ## [1.1.1] - 2026-11-14
 
 ### Fixed

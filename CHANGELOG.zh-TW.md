@@ -4,6 +4,12 @@
 
 格式基於 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)，
 並遵循 [語意化版本](https://semver.org/spec/v2.0.0.html)。
+## [1.25.1] - 2026-12-30
+
+### Fixed
+
+- **scope-ledger 1.1.1 → 1.1.2** — `scope stats` 遇到含無法解析結局片段的 review Log 時，改為回報行號並排除整輪，不再只計入可辨識的結局而使 precision 偏高。詳見該 plugin 的 CHANGELOG。
+
 ## [1.25.0] - 2026-11-27
 
 ### Changed
